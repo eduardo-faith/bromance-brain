@@ -195,5 +195,18 @@ Isolation, Chat bleibt bei transcriber-Neustarts/Updates unberührt.
    Session anlegen/listen/löschen, Frage senden, Quellen-Parsing in Badges,
    Kein-Treffer-Fall. Alles funktioniert. (Treffer/Nicht-Treffer schwankt
    backendseitig durch die freien OpenRouter-Modelle – nicht die App.)
+   **Treffervarianz behoben (2026-12-13):** Diagnose ergab, dass das Retrieval
+   deterministisch ist (Scores stabil) – die Varianz kam allein vom LLM-Ermessen
+   bei schwachem Kontext (absoluter Schwellwert 0.05 war zu niedrig, LLM lief
+   immer). Fix im Workflow + re-publiziert (liveVersion `e054a1a8-…`):
+   - Node 3 `ABSOLUTE_THRESHOLD` 0.05 → **0.38** (echte Folgen ~0.50, schwach/
+     off-topic ~0.26–0.30 → laufen jetzt deterministisch in den LLM-freien
+     Kein-Treffer-Pfad Node 5b).
+   - Chat-Modell `temperature` 0.2 → **0** (deterministische Antworten).
+   - Verifiziert: „Spielplatz" 4/4 konsistent „nichts gefunden", „Erstausstattung"
+     3/3 identische Antwort.
+   - **Tradeoff/Hinweis:** nur stark relevante Fragen (zu den 4 indexierten
+     Folgen) werden beantwortet; der eigentliche Hebel für mehr Abdeckung ist,
+     mehr Folgen zu indexieren (Transkriptions-Backlog, separate Aufgabe).
 7. LXC anlegen, systemd-Service, Reverse Proxy, Subdomain, TLS.
 8. Deploy + Backup einrichten.
