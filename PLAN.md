@@ -109,7 +109,10 @@ CREATE TABLE messages (
 CREATE INDEX idx_messages_session ON messages(session_id, created_at);
 ```
 
-- Treiber: `better-sqlite3` (synchron, schlank, ideal für Nitro).
+- Treiber: **`node:sqlite`** (in Node 26 eingebaut, synchrone API wie
+  better-sqlite3, **kein nativer Compile-Schritt** – wichtig, weil in der
+  Umgebung/im LXC kein C-Toolchain vorhanden ist und es für Node 26 kein
+  passendes better-sqlite3-Prebuilt gibt).
 - DB-Datei außerhalb des Build-Verzeichnisses, z. B. `/var/lib/bromance-chat/chat.db`,
   Pfad per `NUXT_DB_PATH`. `PRAGMA foreign_keys = ON` beim Öffnen.
 
@@ -181,10 +184,16 @@ Isolation, Chat bleibt bei transcriber-Neustarts/Updates unberührt.
    + Quellen-Format). Node-3-Prompt angepasst (keine Quellen mehr im Antworttext),
    Workflow re-publiziert (liveVersion `1ce3209a-…`) und Live-Endpoint getestet:
    Antworttext ist quellenfrei, nur noch die deterministische `Quellen:`-Schlusszeile.
-2. Nuxt-Projekt + `@nuxt/ui` + `better-sqlite3` aufsetzen.
-3. SQLite-Schema + DB-Helper.
-4. API-Routen (Sessions CRUD + Nachrichten/n8n-Proxy).
-5. Frontend nach Mock, inkl. Löschen-Funktion und Quellen-Badges.
-6. Lokal testen (echter n8n-Webhook).
+2. ✅ **ERLEDIGT:** Nuxt-4-Projekt + `@nuxt/ui` aufgesetzt (Nitro node-server).
+   SQLite über `node:sqlite` statt better-sqlite3 (kein nativer Build nötig).
+3. ✅ **ERLEDIGT:** SQLite-Schema + DB-Helper (`server/utils/db.ts`).
+4. ✅ **ERLEDIGT:** API-Routen (Sessions CRUD + Nachrichten/n8n-Proxy),
+   Quellen-Parser (`server/utils/sources.ts`).
+5. ✅ **ERLEDIGT:** Frontend `app/app.vue` nach Mock, inkl. Löschen-Funktion
+   und Quellen-Badges.
+6. ✅ **ERLEDIGT:** Lokal end-to-end getestet gegen den echten n8n-Webhook –
+   Session anlegen/listen/löschen, Frage senden, Quellen-Parsing in Badges,
+   Kein-Treffer-Fall. Alles funktioniert. (Treffer/Nicht-Treffer schwankt
+   backendseitig durch die freien OpenRouter-Modelle – nicht die App.)
 7. LXC anlegen, systemd-Service, Reverse Proxy, Subdomain, TLS.
 8. Deploy + Backup einrichten.
