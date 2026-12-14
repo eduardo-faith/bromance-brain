@@ -1,1 +1,109 @@
-# bromance-brain
+# Bromance Brain
+
+Selbst gehostete **Chat-Website für den Bromance-Daddys-Transkript-Chat**.
+Frage stellen → der n8n-Workflow *„Bromance Daddys - Chat"* sucht in den
+indexierten Folgen (Qdrant) und antwortet nur auf Basis der Transkripte →
+Antwort mit **Quellen-Badges** (zitierte Folgen + Zeitstempel).
+
+Nuxt 4 + Nuxt UI, mit **persistentem Gesprächsverlauf** (mehrere Unterhaltungen,
+einzeln löschbar) in einer SQLite-Datei. Gedacht für einen **Debian-13-LXC auf
+Proxmox**, hinter einem Reverse Proxy unter einer eigenen Subdomain.
+
+## Architektur
+
+```
+Browser ──> Nuxt (Nitro node-server, LXC) ──> n8n Chat-Webhook ──> Qdrant + LLM
+                     │
+                     └─ SQLite: Unterhaltungen + Nachrichten + Quellen
+```
+
+- Der Nitro-Server proxyt jede Frage an den n8n-Webhook, parst Antwort **und**
+  die deterministische Quellen-Fußzeile und speichert beides.
+- Kein Login (öffentlich) — hinter der Subdomain erreichbar.
+- Backend-Details und Entscheidungen: siehe [`PLAN.md`](./PLAN.md).
+
+## Installation
+
+### 1. Debian-13-LXC anlegen (Proxmox VE Community Scripts)
+
+Lege dir auf dem Proxmox-Host einen **Debian-13**-LXC an, z. B. mit den
+[Proxmox VE Community Scripts](https://community-scripts.github.io/ProxmoxVE/)
+(Kategorie *Operating System* → **Debian**; beim Erstellen Debian 13 wählen).
+Empfehlung: 1–2 vCPU, 1 GB RAM, 4 GB Disk (schlank — nur ein Node-Prozess).
+
+### 2. App im Container installieren
+
+In der Konsole/SSH des LXC als `root`:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/eduardo-faith/bromance-brain/main/install/bromance-chat-install.sh)"
+```
+
+Das Skript installiert Node.js 24, holt den Quellcode, baut die App, legt
+`/etc/bromance-chat.env` an, richtet den systemd-Dienst `bromance-chat` ein und
+zeigt am Ende die URL `http://<container-ip>:3000`.
+
+### 3. Reverse Proxy / Subdomain
+
+Es ist **kein** Proxy im Repo konfiguriert. Hänge die App in deinen Reverse Proxy
+(Nginx Proxy Manager, Traefik, …) und leite die Subdomain auf den Container-Port:
+
+```
+bromance-brain.mesch.tech  ─>  http://<container-ip>:3000
+```
+
+TLS übernimmt der Proxy (Let's Encrypt). Die App selbst hat keine
+Authentifizierung — wer die URL kennt, kann chatten.
+
+## Aktualisieren
+
+Im Container einfach:
+
+```bash
+update
+```
+
+Das aktualisiert **Debian-Pakete und die App**, installiert Abhängigkeiten neu,
+baut die App und startet den Dienst neu. Vom Host aus: `pct exec <CTID> -- update`.
+
+## Konfiguration
+
+Über `/etc/bromance-chat.env` (siehe [`.env.example`](./.env.example)):
+
+| Variable | Zweck | Default |
+|---|---|---|
+| `NUXT_N8N_CHAT_WEBHOOK_URL` | n8n Chat-Webhook | der Bromance-Daddys-Chat-Webhook |
+| `NUXT_DB_PATH` | Pfad zur SQLite-Datei | `/srv/bromance-chat/chat.db` |
+| `HOST` / `PORT` | Bind-Adresse des Node-Servers | `0.0.0.0` / `3000` |
+
+Nach Änderungen: `systemctl restart bromance-chat`.
+
+Der Verlauf liegt in `NUXT_DB_PATH` (persistent unter `/srv/bromance-chat`,
+also außerhalb des Deploy-Verzeichnisses — Updates lassen ihn unberührt). Für
+Backups genügt es, diese Datei zu sichern.
+
+## Lokal starten (Entwicklung)
+
+```bash
+pnpm install
+cp .env.example .env   # ggf. Webhook-URL / DB-Pfad anpassen
+pnpm dev               # http://localhost:3000
+```
+
+## REST-API (intern, vom Frontend genutzt)
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| `GET` | `/api/sessions` | Unterhaltungen auflisten |
+| `POST` | `/api/sessions` | Neue Unterhaltung anlegen |
+| `DELETE` | `/api/sessions/:id` | Unterhaltung + Nachrichten löschen |
+| `GET` | `/api/sessions/:id/messages` | Nachrichtenverlauf |
+| `POST` | `/api/sessions/:id/messages` | Frage senden (JSON `{ "chatInput": "…" }`) → Antwort + Quellen |
+
+## Hinweise
+
+- **Node 24+ erforderlich** (nutzt das eingebaute `node:sqlite`, kein nativer
+  Build nötig).
+- Antworten kommen ausschließlich aus den **indexierten** Transkript-Folgen;
+  bei fehlender Abdeckung antwortet der Chat ehrlich „nichts gefunden". Mehr
+  Folgen → bessere Abdeckung (Transkription/Index laufen separat).

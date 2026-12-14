@@ -208,5 +208,16 @@ Isolation, Chat bleibt bei transcriber-Neustarts/Updates unberührt.
    - **Tradeoff/Hinweis:** nur stark relevante Fragen (zu den 4 indexierten
      Folgen) werden beantwortet; der eigentliche Hebel für mehr Abdeckung ist,
      mehr Folgen zu indexieren (Transkriptions-Backlog, separate Aufgabe).
-7. LXC anlegen, systemd-Service, Reverse Proxy, Subdomain, TLS.
-8. Deploy + Backup einrichten.
+7. ✅ **Deployment-Artefakte erstellt** (im transcriber-Stil):
+   - `install/bromance-chat-install.sh` — läuft im LXC, installiert Node 24,
+     klont, baut, legt `/etc/bromance-chat.env` + systemd-Dienst `bromance-chat`
+     an. Aufruf per `curl … | bash` (siehe README).
+   - `scripts/update.sh` — der `update`-Befehl (apt + git pull + build + restart,
+     mit `flock`).
+   - `VERSION` (0.1.0), README mit LXC-/Proxy-/Konfig-Anleitung.
+   - App: `/opt/bromance-chat`, Daten: `/srv/bromance-chat/chat.db` (persistent),
+     Port 3000. Reverse Proxy (NPM/Traefik) leitet `bromance-brain.mesch.tech`
+     auf `<container-ip>:3000`, TLS am Proxy.
+   **Noch auszuführen (durch den Nutzer):** Debian-13-LXC anlegen, Install-Skript
+   laufen lassen, Subdomain im Proxy eintragen.
+8. Backup: regelmäßig `/srv/bromance-chat/chat.db` sichern (eine Datei).

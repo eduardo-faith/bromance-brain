@@ -1,0 +1,5 @@
+# Erlaubt die Build-Skripte, die Nuxt/Vite tatsächlich brauchen.
+# (node:sqlite ist eingebaut und braucht keinen Build.)
+onlyBuiltDependencies:
+  - esbuild
+  - vue-demi
