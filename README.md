@@ -39,9 +39,13 @@ In der Konsole/SSH des LXC als `root`:
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/eduardo-faith/bromance-brain/main/install/bromance-chat-install.sh)"
 ```
 
-Das Skript installiert Node.js 24, holt den Quellcode, baut die App, legt
-`/etc/bromance-chat.env` an, richtet den systemd-Dienst `bromance-chat` ein und
-zeigt am Ende die URL `http://<container-ip>:3000`.
+Das Skript installiert Node.js 24, holt den Quellcode, baut die App, **fragt die
+n8n-Chat-Webhook-URL ab** (oder nimm sie vorab aus `NUXT_N8N_CHAT_WEBHOOK_URL`),
+legt `/etc/bromance-chat.env` an, richtet den systemd-Dienst `bromance-chat` ein
+und zeigt am Ende die URL `http://<container-ip>:3000`.
+
+> Die Webhook-URL ist bewusst **nicht** im Repo hinterlegt (der Webhook ist
+> ohne Auth erreichbar). Sie lebt nur serverseitig in `/etc/bromance-chat.env`.
 
 ### 3. Reverse Proxy / Subdomain
 

@@ -9,7 +9,6 @@ ENV_FILE="/etc/bromance-chat.env"
 SERVICE_FILE="/etc/systemd/system/bromance-chat.service"
 NODE_MAJOR="24"            # node:sqlite ist ab Node 24 ohne Flag verfügbar
 PORT="${PORT:-3000}"
-WEBHOOK_URL_DEFAULT="https://n8n.mesch.tech/webhook/YOUR-WEBHOOK-ID/chat"
 
 echo ">>> Pakete installieren…"
 export DEBIAN_FRONTEND=noninteractive
@@ -45,7 +44,11 @@ mkdir -p "$DATA_DIR"
 chown -R bromance:bromance "$DATA_DIR" "$APP_DIR"
 
 if [ ! -f "$ENV_FILE" ]; then
-  WEBHOOK_URL="${NUXT_N8N_CHAT_WEBHOOK_URL:-$WEBHOOK_URL_DEFAULT}"
+  # Webhook-URL nicht im Repo hinterlegt – per Env vorgeben oder abfragen.
+  WEBHOOK_URL="${NUXT_N8N_CHAT_WEBHOOK_URL:-}"
+  if [ -z "$WEBHOOK_URL" ]; then
+    read -rp "n8n Chat-Webhook-URL (z.B. https://n8n.example.com/webhook/<id>/chat): " WEBHOOK_URL
+  fi
   cat > "$ENV_FILE" <<EOF
 # n8n Chat-Webhook (POST { sessionId, action: "sendMessage", chatInput })
 NUXT_N8N_CHAT_WEBHOOK_URL=$WEBHOOK_URL
