@@ -1,5 +1,9 @@
-# Erlaubt die Build-Skripte, die Nuxt/Vite tatsächlich brauchen.
-# (node:sqlite ist eingebaut und braucht keinen Build.)
-onlyBuiltDependencies:
+# node:sqlite ist in Node 24+ eingebaut – wir brauchen KEINES dieser
+# Build-Skripte (better-sqlite3 ist nur eine ungenutzte transitive Nitro-
+# Option, esbuild/vue-demi liefern ihre Binärteile als Plattform-Pakete).
+# Explizit als "ignoriert" deklarieren, damit pnpm 12 den Install nicht
+# mit ERR_PNPM_IGNORED_BUILDS abbricht.
+ignoredBuiltDependencies:
+  - better-sqlite3
   - esbuild
   - vue-demi

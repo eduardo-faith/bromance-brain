@@ -34,7 +34,7 @@ fi
 echo ">>> Abhängigkeiten installieren & neu bauen…"
 cd "$APP_DIR"
 corepack enable
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 chown -R bromance:bromance "$APP_DIR"
 

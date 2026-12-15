@@ -37,7 +37,10 @@ git config --system --add safe.directory "$APP_DIR"
 
 echo ">>> Abhängigkeiten installieren & App bauen…"
 cd "$APP_DIR"
-pnpm install --frozen-lockfile
+# --ignore-scripts: wir brauchen KEIN Dependency-Build-Skript (node:sqlite ist
+# eingebaut; esbuild/vue-demi liefern Binärteile als Plattform-Pakete). Ohne das
+# bricht pnpm 12 mit ERR_PNPM_IGNORED_BUILDS ab.
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm build
 
 mkdir -p "$DATA_DIR"
