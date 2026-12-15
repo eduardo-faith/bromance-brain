@@ -1,9 +1,10 @@
-# node:sqlite ist in Node 24+ eingebaut – wir brauchen KEINES dieser
-# Build-Skripte (better-sqlite3 ist nur eine ungenutzte transitive Nitro-
-# Option, esbuild/vue-demi liefern ihre Binärteile als Plattform-Pakete).
-# Explizit als "ignoriert" deklarieren, damit pnpm 12 den Install nicht
-# mit ERR_PNPM_IGNORED_BUILDS abbricht.
-ignoredBuiltDependencies:
-  - better-sqlite3
-  - esbuild
-  - vue-demi
+# node:sqlite ist in Node 24+ eingebaut – wir brauchen KEIN Dependency-Build-
+# Skript (better-sqlite3 ist nur eine ungenutzte transitive Nitro-Option,
+# esbuild/vue-demi liefern ihre Binärteile als Plattform-Pakete).
+#
+# pnpm 11+ hat onlyBuiltDependencies/ignoredBuiltDependencies entfernt und
+# bricht per Default (strictDepBuilds) mit ERR_PNPM_IGNORED_BUILDS ab, sobald
+# ein Dependency ein nicht freigegebenes Build-Skript hat. Wir übergehen keine
+# benötigten Builds, also schalten wir das harte Abbrechen ab (Skript-Skip
+# bleibt, nur ohne Fehler). Siehe https://pnpm.io/settings/build#strictdepbuilds
+strictDepBuilds: false

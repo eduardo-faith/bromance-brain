@@ -89,9 +89,9 @@ Backups genügt es, diese Datei zu sichern.
 ## Lokal starten (Entwicklung)
 
 ```bash
-pnpm install --ignore-scripts   # kein Dependency-Build nötig (node:sqlite ist eingebaut)
-cp .env.example .env            # ggf. Webhook-URL / DB-Pfad anpassen
-pnpm dev                        # http://localhost:3000
+pnpm install          # kein Dependency-Build nötig (node:sqlite ist eingebaut)
+cp .env.example .env  # ggf. Webhook-URL / DB-Pfad anpassen
+pnpm dev              # http://localhost:3000
 ```
 
 ## REST-API (intern, vom Frontend genutzt)

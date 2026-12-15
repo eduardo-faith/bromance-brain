@@ -40,10 +40,9 @@ fi
 
 echo ">>> Abhängigkeiten installieren & App bauen…"
 cd "$APP_DIR"
-# --ignore-scripts: wir brauchen KEIN Dependency-Build-Skript (node:sqlite ist
-# eingebaut; esbuild/vue-demi liefern Binärteile als Plattform-Pakete). Ohne das
-# bricht pnpm 12 mit ERR_PNPM_IGNORED_BUILDS ab.
-pnpm install --frozen-lockfile --ignore-scripts
+# Keine Dependency-Build-Skripte nötig; das harte Abbrechen ist via
+# strictDepBuilds:false in pnpm-workspace.yaml deaktiviert.
+pnpm install --frozen-lockfile
 pnpm build
 
 mkdir -p "$DATA_DIR"
