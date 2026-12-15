@@ -33,7 +33,9 @@ export function parseAnswer(raw: string): ParsedAnswer {
 
   const footer = lines[idx].replace(/^\s*Quellen:\s*/i, '')
   const sources: ChatSource[] = []
-  const entryRe = /Folge\s+(\d+)\s*\("([^"]*)"\),\s*(\S+)\s*-\s*(\S+)/g
+  // Timestamp is optional: transcript hits carry "…, 00:22:32-00:23:06",
+  // shownote hits have no timestamp (startTime/endTime stay empty).
+  const entryRe = /Folge\s+(\d+)\s*\("([^"]*)"\)(?:,\s*(\S+)\s*-\s*(\S+))?/g
 
   for (const part of footer.split('|')) {
     const m = entryRe.exec(part)
@@ -41,9 +43,9 @@ export function parseAnswer(raw: string): ParsedAnswer {
     if (m) {
       sources.push({
         episodeNumber: Number(m[1]),
-        episodeTitle: m[2],
-        startTime: m[3],
-        endTime: m[4],
+        episodeTitle: m[2] ?? '',
+        startTime: m[3] ?? '',
+        endTime: m[4] ?? '',
       })
     }
   }

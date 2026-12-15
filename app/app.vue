@@ -49,7 +49,10 @@ const chatMessages = computed<ChatMessage[]>(() =>
         type: 'source-url' as const,
         sourceId: `${m.id}-${i}`,
         url: '#',
-        title: `Folge ${s.episodeNumber} – ${s.episodeTitle} (${s.startTime})`,
+        // Shownote-Quellen haben keinen Zeitstempel → keine leeren Klammern.
+        title: s.startTime
+          ? `Folge ${s.episodeNumber} – ${s.episodeTitle} (${s.startTime})`
+          : `Folge ${s.episodeNumber} – ${s.episodeTitle}`,
       })),
     ],
   })),
@@ -148,7 +151,53 @@ function formatDate(iso: string) {
   return `vor ${diff} Tagen`
 }
 
-onMounted(loadSessions)
+// --- Folgen/Shownotes synchronisieren (scrapt den Acast-Feed, speichert in
+// SQLite und stößt ggf. die n8n-Neuindizierung an) ---
+const syncing = ref(false)
+const episodeCount = ref<number | null>(null)
+const lastSync = ref<string | null>(null)
+
+async function loadEpisodeStatus() {
+  const s = await $fetch<{ total: number; lastSync: string | null }>('/api/episodes/status')
+  episodeCount.value = s.total
+  lastSync.value = s.lastSync
+}
+
+async function syncEpisodes() {
+  if (syncing.value) return
+  syncing.value = true
+  try {
+    const res = await $fetch<{
+      synced: number
+      total: number
+      changed: boolean
+      reindexTriggered: boolean
+      lastSync: string
+    }>('/api/episodes/sync', { method: 'POST' })
+    episodeCount.value = res.total
+    lastSync.value = res.lastSync
+    toast.add({
+      title: res.changed ? `${res.total} Folgen aktualisiert` : `Bereits aktuell (${res.total} Folgen)`,
+      description: res.reindexTriggered ? 'Neuindizierung angestoßen.' : undefined,
+      color: 'success',
+      icon: 'i-lucide-check',
+    })
+  } catch {
+    toast.add({
+      title: 'Synchronisieren fehlgeschlagen',
+      description: 'Acast-Feed nicht erreichbar.',
+      color: 'error',
+      icon: 'i-lucide-wifi-off',
+    })
+  } finally {
+    syncing.value = false
+  }
+}
+
+onMounted(() => {
+  loadSessions()
+  loadEpisodeStatus()
+})
 </script>
 
 <template>
@@ -157,8 +206,7 @@ onMounted(loadSessions)
       <UDashboardSidebar resizable :min-size="18" :default-size="22" :max-size="32">
         <template #header>
           <img src="~/assets/logo.png" alt="" class="h-6 w-6 shrink-0" width="24" height="24" />
-          <span class="font-semibold">Bromance Daddys</span>
-          <span class="text-muted font-normal">Chat</span>
+          <span class="font-semibold">Bromance Brain</span>
         </template>
 
         <UButton label="Neue Unterhaltung" icon="i-lucide-plus" block @click="newChat" />
@@ -190,13 +238,31 @@ onMounted(loadSessions)
         </div>
 
         <template #footer>
-          <span class="text-xs text-muted">Fragen zu den indexierten Folgen</span>
+          <div class="flex flex-col gap-1.5 w-full">
+            <UButton
+              label="Folgen synchronisieren"
+              icon="i-lucide-refresh-cw"
+              color="neutral"
+              variant="ghost"
+              size="xs"
+              block
+              :loading="syncing"
+              @click="syncEpisodes"
+            />
+            <span class="text-xs text-muted text-center">
+              <template v-if="episodeCount !== null">
+                {{ episodeCount }} Folgen ·
+                {{ lastSync ? `zuletzt ${formatDate(lastSync)}` : 'noch nicht synchronisiert' }}
+              </template>
+              <template v-else>Fragen zu den indexierten Folgen</template>
+            </span>
+          </div>
         </template>
       </UDashboardSidebar>
 
       <UDashboardPanel>
         <template #header>
-          <UDashboardNavbar title="Bromance Daddys Chat" icon="i-lucide-mic" />
+          <UDashboardNavbar title="Chat" icon="i-lucide-mic" />
         </template>
 
         <template #body>

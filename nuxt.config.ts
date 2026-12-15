@@ -38,6 +38,11 @@ export default defineNuxtConfig({
     n8nChatWebhookUrl:
       'https://n8n.mesch.tech/webhook/YOUR-WEBHOOK-ID/chat',
     dbPath: './data/chat.db',
+    // Acast RSS feed scraped by POST /api/episodes/sync (title + shownotes).
+    acastFeedUrl: 'https://feeds.acast.com/public/shows/686e4bafe52066772f7f1cb4',
+    // n8n shownotes-index webhook, pinged after a sync that changed the feed.
+    // Empty = reindex is never triggered (sync still updates SQLite).
+    shownotesIndexWebhookUrl: '',
     // POST /api/system/update (Release-Argus o.ä.). Empty = route answers 503.
     updateWebhookSecret: '',
     updateLogFile: '/var/log/bromance-chat-update.log',

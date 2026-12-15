@@ -138,6 +138,27 @@ Log unter `/var/log/bromance-chat-update.log`. `flock` (in `update`) verhindert
 **Versionierungs-Policy** (wann `VERSION` hochgezählt wird, Format ohne
 Zeilenumbruch): siehe [`CLAUDE.md`](./CLAUDE.md).
 
+## Folgen & Shownotes synchronisieren
+
+In der Sidebar gibt es den Button **„Folgen synchronisieren"**. Er holt den
+Acast-RSS-Feed des Podcasts (`NUXT_ACAST_FEED_URL`), parst Titel + Shownotes
+aller Folgen und speichert sie per `guid`-Upsert in der SQLite-Tabelle
+`episodes`. Das ist schnell und ohne Rate-Limit (nur ein HTTP-GET + Upsert).
+
+Anschließend stößt die App — sofern `NUXT_SHOWNOTES_INDEX_WEBHOOK_URL` gesetzt
+ist — den n8n-**Shownotes-Index** an, der die Folgen über `GET /api/episodes`
+liest, einbettet und nach Qdrant schreibt. Zwei Schutzmechanismen verhindern,
+dass der öffentliche Button das (geteilte, limitierte) Embedding-Kontingent
+verbrennt:
+
+- **Skip-if-unchanged:** Der Reindex wird nur angestoßen, wenn sich der
+  Feed-Inhalt (Hash über guid + Titel + Shownotes) seit dem letzten Sync
+  tatsächlich geändert hat.
+- **Cooldown:** Frühestens alle 10 Minuten wird erneut neu indiziert.
+
+Der Sync aktualisiert die SQLite-Tabelle immer; nur der n8n-Reindex unterliegt
+diesen Schranken.
+
 ## Konfiguration
 
 Über `/etc/bromance-chat.env` (siehe [`.env.example`](./.env.example)):
@@ -146,6 +167,8 @@ Zeilenumbruch): siehe [`CLAUDE.md`](./CLAUDE.md).
 |---|---|---|
 | `NUXT_N8N_CHAT_WEBHOOK_URL` | n8n Chat-Webhook | der Bromance-Daddys-Chat-Webhook |
 | `NUXT_DB_PATH` | Pfad zur SQLite-Datei | `/srv/bromance-chat/chat.db` |
+| `NUXT_ACAST_FEED_URL` | Acast-RSS-Feed für den Folgen-Sync | der Bromance-Daddys-Feed |
+| `NUXT_SHOWNOTES_INDEX_WEBHOOK_URL` | n8n Shownotes-Index-Webhook (leer = kein Reindex) | leer |
 | `HOST` / `PORT` | Bind-Adresse des Node-Servers | `0.0.0.0` / `3000` |
 
 Nach Änderungen: `systemctl restart bromance-chat`.
@@ -171,6 +194,9 @@ pnpm dev              # http://localhost:3000
 | `DELETE` | `/api/sessions/:id` | Unterhaltung + Nachrichten löschen |
 | `GET` | `/api/sessions/:id/messages` | Nachrichtenverlauf |
 | `POST` | `/api/sessions/:id/messages` | Frage senden (JSON `{ "chatInput": "…" }`) → Antwort + Quellen |
+| `POST` | `/api/episodes/sync` | Acast-Feed holen, Folgen + Shownotes in SQLite upserten, ggf. n8n-Reindex anstoßen |
+| `GET` | `/api/episodes` | Alle Folgen (Titel + Shownotes) als JSON — vom n8n-Shownotes-Index gelesen |
+| `GET` | `/api/episodes/status` | Zähler + letzter Sync-Zeitpunkt (für die UI) |
 
 ## Hinweise
 
