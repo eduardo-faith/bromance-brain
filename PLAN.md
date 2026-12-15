@@ -208,6 +208,15 @@ Isolation, Chat bleibt bei transcriber-Neustarts/Updates unberührt.
    - **Tradeoff/Hinweis:** nur stark relevante Fragen (zu den 4 indexierten
      Folgen) werden beantwortet; der eigentliche Hebel für mehr Abdeckung ist,
      mehr Folgen zu indexieren (Transkriptions-Backlog, separate Aufgabe).
+   - **Korrektur (2026-12-15): Schwellwert 0.38 → 0.28** (liveVersion
+     `d9a49f1e-…`). 0.38 war zu streng: auch die relevante Frage „Was ist eine
+     Federwiege?" (Score 0.355) fiel durch → Website zeigte bei (fast) jeder
+     Frage „nichts gefunden". Bei 0.28: Erstausstattung (0.505) ✓, Federwiege
+     (0.355) ✓, Spielplatz (0.298) erreicht das LLM, das ehrlich „nichts
+     gefunden" sagt (keine echte Spielplatz-Folge indexiert), Autoreifen
+     (0.260) wird in ~1 s deterministisch abgewiesen (Node 5b, ohne LLM).
+     Antwortzeiten der LLM-Antworten: 15–27 s → **Reverse-Proxy-Timeout ≥ 60 s**
+     setzen (sonst 502).
 7. ✅ **Deployment-Artefakte erstellt** (im transcriber-Stil):
    - `install/bromance-chat-install.sh` — läuft im LXC, installiert Node 24,
      klont, baut, legt `/etc/bromance-chat.env` + systemd-Dienst `bromance-chat`
