@@ -51,6 +51,12 @@ else
   echo ">>> App-Update: $CURRENT -> $NEW"
 fi
 
+# Sich selbst aus der frisch gezogenen Fassung neu installieren – sonst bleibt
+# /usr/local/bin/update auf dem Stand des allerersten Installs stehen, egal
+# wie oft 'update' danach läuft (dieses Skript aktualisiert nur die App, nie
+# sich selbst, wenn man das nicht hier ausdrücklich tut).
+install -m 0755 "$APP_DIR/scripts/update.sh" /usr/local/bin/update
+
 echo ">>> Abhängigkeiten installieren & neu bauen…"
 cd "$APP_DIR"
 corepack enable
