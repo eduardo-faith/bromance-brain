@@ -79,35 +79,64 @@ update
 Das aktualisiert **Debian-Pakete und die App**, installiert Abhängigkeiten neu,
 baut die App und startet den Dienst neu. Vom Host aus: `pct exec <CTID> -- update`.
 
-### Update-Webhook (z. B. Release-Argus)
+### Release-Argus: Versions-Erkennung + Update-Webhook
 
-`update` lässt sich auch per HTTP auslösen – praktisch für einen Release-Monitor
-wie [Release-Argus](https://release-argus.io), der bei einer neuen Version in
-[`VERSION`](./VERSION) automatisch ein Update anstößt:
-
-```
-POST http://<container-ip>:3000/api/system/update
-Header: X-Hub-Signature-256: sha256=<HMAC-SHA256(body, NUXT_UPDATE_WEBHOOK_SECRET)>
-```
-
-Das Secret steht in `/etc/bromance-chat.env` (`NUXT_UPDATE_WEBHOOK_SECRET`, bei
-der Installation automatisch erzeugt und einmalig ausgegeben; ein bereits
-laufendes Deployment bekommt es beim nächsten `update` nachträglich ergänzt).
-Passt zu Argus' „GitHub-Style“-Webhook (`type: github`, `secret: <Secret>`),
-z. B.:
+[Release-Argus](https://release-argus.io) kann die laufende Version mit der im
+Repo überwachen und bei einer neuen `VERSION` automatisch das Update anstoßen.
+Vollständiger Service-Block (Secret und `<container-ip>` ersetzen):
 
 ```yaml
-webhook:
-  bromance_chat_update:
-    type: github
-    url: http://<container-ip>:3000/api/system/update
-    secret: '<NUXT_UPDATE_WEBHOOK_SECRET>'
-    desired_status_code: 202
+service:
+  bromance_chat:
+    name: Bromance Daddys Chat
+    options:
+      interval: 10m
+      semantic_versioning: true
+    latest_version:
+      # GitHub-Contents-API statt raw.githubusercontent.com: Letzteres liegt
+      # hinter einem CDN-Cache und zeigt einen Versions-Bump sonst erst mit
+      # Verzögerung (siehe CLAUDE.md).
+      type: url
+      url: https://api.github.com/repos/eduardo-faith/bromance-brain/contents/VERSION
+      headers:
+        - key: Accept
+          value: application/vnd.github.raw
+      # access_token: GITHUB_TOKEN   # optional, nur für höheres Rate-Limit nötig
+    deployed_version:
+      type: url
+      url: http://<container-ip>:3000/health
+      json: version
+    webhook:
+      bromance_chat_update:
+        type: github
+        url: http://<container-ip>:3000/api/system/update
+        secret: '<NUXT_UPDATE_WEBHOOK_SECRET>'
+        desired_status_code: 202
+    dashboard:
+      web_url: https://bromance-brain.mesch.tech
 ```
 
-Läuft im Hintergrund (eigene Session, übersteht den Dienst-Neustart), Log unter
-`/var/log/bromance-chat-update.log`. `flock` (in `update`) verhindert
+**Das Webhook-Secret** steht in `/etc/bromance-chat.env`
+(`NUXT_UPDATE_WEBHOOK_SECRET`, bei der Installation automatisch erzeugt und
+einmalig ausgegeben; ein bereits laufendes Deployment bekommt es beim nächsten
+`update` nachträglich ergänzt):
+
+```bash
+grep NUXT_UPDATE_WEBHOOK_SECRET /etc/bromance-chat.env
+```
+
+`POST /api/system/update` erwartet ein GitHub-Webhook-Signatur-Header:
+
+```
+X-Hub-Signature-256: sha256=<HMAC-SHA256(body, NUXT_UPDATE_WEBHOOK_SECRET)>
+```
+
+`update` läuft im Hintergrund (eigene Session, übersteht den Dienst-Neustart),
+Log unter `/var/log/bromance-chat-update.log`. `flock` (in `update`) verhindert
 überlappende Läufe.
+
+**Versionierungs-Policy** (wann `VERSION` hochgezählt wird, Format ohne
+Zeilenumbruch): siehe [`CLAUDE.md`](./CLAUDE.md).
 
 ## Konfiguration
 

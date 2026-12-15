@@ -7,10 +7,20 @@
  *
  * @see https://nuxt.com/docs/api/configuration/nuxt-config
  */
+import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const projectRoot = dirname(fileURLToPath(import.meta.url))
+// Baked in at build time so /health reports the right version regardless of
+// the process's cwd at runtime. See CLAUDE.md for the VERSION bump policy
+// (no trailing newline — Argus reads the file content directly as SemVer).
+const appVersion = readFileSync(resolve(projectRoot, 'VERSION'), 'utf-8').trim()
+
 export default defineNuxtConfig({
   modules: ['@nuxt/ui'],
 
-  // Node server output so Nitro API routes + better-sqlite3 can run in the LXC.
+  // Node server output so Nitro API routes (SQLite, n8n proxy) can run in the LXC.
   nitro: {
     preset: 'node-server',
   },
@@ -25,6 +35,9 @@ export default defineNuxtConfig({
     // POST /api/system/update (Release-Argus o.ä.). Empty = route answers 503.
     updateWebhookSecret: '',
     updateLogFile: '/var/log/bromance-chat-update.log',
+    public: {
+      appVersion,
+    },
   },
 
   app: {
