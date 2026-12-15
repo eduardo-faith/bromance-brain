@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import logoUrl from '~/assets/logo.png'
+
 interface Source {
   episodeNumber: number
   episodeTitle: string
@@ -154,7 +156,7 @@ onMounted(loadSessions)
     <UDashboardGroup>
       <UDashboardSidebar resizable :min-size="18" :default-size="22" :max-size="32">
         <template #header>
-          <span class="text-lg">🎙️</span>
+          <img src="~/assets/logo.png" alt="" class="h-6 w-6 shrink-0" width="24" height="24" />
           <span class="font-semibold">Bromance Daddys</span>
           <span class="text-muted font-normal">Chat</span>
         </template>
@@ -224,7 +226,7 @@ onMounted(loadSessions)
               <UChatPrompt
                 v-model="input"
                 :status="status"
-                placeholder="z.B. Welche Tipps geben sie zum Thema Spielplatz?"
+                placeholder="z. B. Welche Tipps geben sie zum Thema Spielplatz?"
                 @submit="onSubmit"
               >
                 <UChatPromptSubmit :status="status" />
@@ -234,7 +236,7 @@ onMounted(loadSessions)
 
           <UEmpty
             v-else
-            icon="i-lucide-mic"
+            :avatar="{ src: logoUrl, alt: '', size: '2xl' }"
             title="Frag mich etwas zu den Folgen"
             description="z. B. „Welche Tipps geben sie zum Thema Spielplatz?“"
           >
