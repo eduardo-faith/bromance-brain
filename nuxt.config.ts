@@ -27,6 +27,12 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
+  // Fest dunkel (kein Light/Dark-Umschalter im UI) für das warme Podcast-Branding.
+  colorMode: {
+    preference: 'dark',
+    fallback: 'dark',
+  },
+
   runtimeConfig: {
     // Server-only. Override in production via NUXT_N8N_CHAT_WEBHOOK_URL / NUXT_DB_PATH.
     n8nChatWebhookUrl:
