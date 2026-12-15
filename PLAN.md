@@ -217,6 +217,21 @@ Isolation, Chat bleibt bei transcriber-Neustarts/Updates unberührt.
      (0.260) wird in ~1 s deterministisch abgewiesen (Node 5b, ohne LLM).
      Antwortzeiten der LLM-Antworten: 15–27 s → **Reverse-Proxy-Timeout ≥ 60 s**
      setzen (sonst 502).
+   - **Natürlicherer Verlauf (2026-12-15, Workflow liveVersion `bcdd31c4-…`):**
+     Die App sendet jetzt die letzten 8 Nachrichten als `history` sowie eine aus
+     dem Verlauf angereicherte, eigenständige `searchQuery` an n8n (Embedding
+     nutzt `searchQuery`). Dadurch funktionieren Folge-Fragen („Sonst noch Tipps
+     für Reisen oder Urlaub?", vorher Score 0.417 + LLM-Ablehnung) und Kurzwörter
+     („Urlaub" 0.267, „Reisen" 0.141, vorher Schwellwert-5b) jetzt. Node 3 bekommt
+     den Verlauf in den Prompt; Teil-Treffer werden benannt statt pauschal
+     abgelehnt. Meta-Beschwerden („hast du doch eben geschrieben!?") werden
+     deterministisch aus dem Verlauf beantwortet (~0,6 s, mit Zitat) statt über
+     das ~100-s-LLM (Timeout-Gefahr). App-seitiges n8n-Timeout: 180 s;
+     **Reverse-Proxy-Timeout ≥ 120 s** empfohlen (LLM-Antworten teils >60 s).
+     End-to-end mit der Federwiegen-Unterhaltung verifiziert. Die App-Änderungen
+     (history/searchQuery/Timeout) wirken im LXC erst nach `update`.
+   - Weiter offen (Hebel): Hybrid-/Stichwortsuche + Titel im Embedding-Text beim
+     Indexieren; mehr Folgen indexieren; Streaming gegen die Wartezeit.
 7. ✅ **Deployment-Artefakte erstellt** (im transcriber-Stil):
    - `install/bromance-chat-install.sh` — läuft im LXC, installiert Node 24,
      klont, baut, legt `/etc/bromance-chat.env` + systemd-Dienst `bromance-chat`
