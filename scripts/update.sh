@@ -22,7 +22,8 @@ fi
 echo ">>> App aktualisieren…"
 CURRENT="$(git -C "$APP_DIR" rev-parse --short HEAD 2>/dev/null || echo '?')"
 git -C "$APP_DIR" fetch --quiet origin
-git -C "$APP_DIR" pull --ff-only --quiet
+# Hart auf origin/main – robust gegen lokale Drifts an getrackten Dateien.
+git -C "$APP_DIR" reset --hard --quiet origin/main
 NEW="$(git -C "$APP_DIR" rev-parse --short HEAD)"
 
 if [ "$CURRENT" = "$NEW" ]; then

@@ -28,12 +28,15 @@ corepack prepare pnpm@latest --activate >/dev/null 2>&1 || true
 id -u bromance &>/dev/null || useradd --system --home "$APP_DIR" --shell /usr/sbin/nologin bromance
 
 echo ">>> Quellcode holen…"
+git config --system --add safe.directory "$APP_DIR"
 if [ -d "$APP_DIR/.git" ]; then
-  git -C "$APP_DIR" pull --ff-only
+  # Deployment-Checkout exakt auf origin bringen – robust gegen lokale Drifts
+  # an getrackten Dateien (z.B. von pnpm angefasste Konfig).
+  git -C "$APP_DIR" fetch origin
+  git -C "$APP_DIR" reset --hard origin/main
 else
   git clone --depth 1 "$REPO" "$APP_DIR"
 fi
-git config --system --add safe.directory "$APP_DIR"
 
 echo ">>> Abhängigkeiten installieren & App bauen…"
 cd "$APP_DIR"
