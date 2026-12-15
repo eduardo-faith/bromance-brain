@@ -43,7 +43,10 @@ cd "$APP_DIR"
 # Keine Dependency-Build-Skripte nötig; das harte Abbrechen ist via
 # strictDepBuilds:false in pnpm-workspace.yaml deaktiviert.
 pnpm install --frozen-lockfile
-pnpm build
+# Node-Heap anheben – das Nitro-Bundling ist speicherhungrig; unter dem knappen
+# Container-RAM dimensioniert Node den Heap sonst zu niedrig (OOM). Container
+# braucht dafür >=2 GB RAM (+Swap); zur Laufzeit genügt viel weniger.
+NODE_OPTIONS="--max-old-space-size=2048" pnpm build
 
 mkdir -p "$DATA_DIR"
 chown -R bromance:bromance "$DATA_DIR" "$APP_DIR"

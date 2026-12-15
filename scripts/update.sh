@@ -36,7 +36,7 @@ echo ">>> Abhängigkeiten installieren & neu bauen…"
 cd "$APP_DIR"
 corepack enable
 pnpm install --frozen-lockfile
-pnpm build
+NODE_OPTIONS="--max-old-space-size=2048" pnpm build
 chown -R bromance:bromance "$APP_DIR"
 
 systemctl restart bromance-chat

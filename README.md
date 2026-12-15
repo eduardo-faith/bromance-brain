@@ -29,7 +29,16 @@ Browser ──> Nuxt (Nitro node-server, LXC) ──> n8n Chat-Webhook ──> Q
 Lege dir auf dem Proxmox-Host einen **Debian-13**-LXC an, z. B. mit den
 [Proxmox VE Community Scripts](https://community-scripts.github.io/ProxmoxVE/)
 (Kategorie *Operating System* → **Debian**; beim Erstellen Debian 13 wählen).
-Empfehlung: 1–2 vCPU, 1 GB RAM, 4 GB Disk (schlank — nur ein Node-Prozess).
+Empfehlung: 2 vCPU, **2 GB RAM + 2 GB Swap**, 6 GB Disk. Der **Build** (Nitro-
+Bundling) ist speicherhungrig und braucht die 2 GB; **zur Laufzeit** genügt der
+Node-Prozess mit ~256 MB. Zu wenig RAM → `JavaScript heap out of memory` beim
+`pnpm build`.
+
+> Speicher nachträglich erhöhen (auf dem **Proxmox-Host**, `<CTID>` = Container-ID):
+> ```bash
+> pct set <CTID> -memory 2048 -swap 2048
+> pct reboot <CTID>
+> ```
 
 ### 2. App im Container installieren
 
