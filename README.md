@@ -79,6 +79,36 @@ update
 Das aktualisiert **Debian-Pakete und die App**, installiert Abhängigkeiten neu,
 baut die App und startet den Dienst neu. Vom Host aus: `pct exec <CTID> -- update`.
 
+### Update-Webhook (z. B. Release-Argus)
+
+`update` lässt sich auch per HTTP auslösen – praktisch für einen Release-Monitor
+wie [Release-Argus](https://release-argus.io), der bei einer neuen Version in
+[`VERSION`](./VERSION) automatisch ein Update anstößt:
+
+```
+POST http://<container-ip>:3000/api/system/update
+Header: X-Hub-Signature-256: sha256=<HMAC-SHA256(body, NUXT_UPDATE_WEBHOOK_SECRET)>
+```
+
+Das Secret steht in `/etc/bromance-chat.env` (`NUXT_UPDATE_WEBHOOK_SECRET`, bei
+der Installation automatisch erzeugt und einmalig ausgegeben; ein bereits
+laufendes Deployment bekommt es beim nächsten `update` nachträglich ergänzt).
+Passt zu Argus' „GitHub-Style“-Webhook (`type: github`, `secret: <Secret>`),
+z. B.:
+
+```yaml
+webhook:
+  bromance_chat_update:
+    type: github
+    url: http://<container-ip>:3000/api/system/update
+    secret: '<NUXT_UPDATE_WEBHOOK_SECRET>'
+    desired_status_code: 202
+```
+
+Läuft im Hintergrund (eigene Session, übersteht den Dienst-Neustart), Log unter
+`/var/log/bromance-chat-update.log`. `flock` (in `update`) verhindert
+überlappende Läufe.
+
 ## Konfiguration
 
 Über `/etc/bromance-chat.env` (siehe [`.env.example`](./.env.example)):

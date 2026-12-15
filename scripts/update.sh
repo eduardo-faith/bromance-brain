@@ -7,6 +7,25 @@ exec 9>/tmp/bromance-chat-update.lock
 flock -n 9 || { echo "Update läuft bereits." >&2; exit 1; }
 
 APP_DIR="/opt/bromance-chat"
+ENV_FILE="/etc/bromance-chat.env"
+
+install -m 0440 /dev/stdin /etc/sudoers.d/bromance-update <<'EOF'
+bromance ALL=(root) NOPASSWD: /usr/local/bin/update
+EOF
+visudo -cf /etc/sudoers.d/bromance-update >/dev/null
+
+if [ -f "$ENV_FILE" ] && ! grep -q '^NUXT_UPDATE_WEBHOOK_SECRET=' "$ENV_FILE"; then
+  WEBHOOK_SECRET="$(openssl rand -hex 32)"
+  echo "NUXT_UPDATE_WEBHOOK_SECRET=$WEBHOOK_SECRET" >> "$ENV_FILE"
+  echo ">>> Update-Webhook-Secret erzeugt (für Release-Argus o.ä., POST /api/system/update):"
+  echo "    $WEBHOOK_SECRET"
+fi
+UPDATE_LOG_FILE="/var/log/bromance-chat-update.log"
+touch "$UPDATE_LOG_FILE"
+chown bromance:bromance "$UPDATE_LOG_FILE"
+if [ -f "$ENV_FILE" ] && ! grep -q '^NUXT_UPDATE_LOG_FILE=' "$ENV_FILE"; then
+  echo "NUXT_UPDATE_LOG_FILE=$UPDATE_LOG_FILE" >> "$ENV_FILE"
+fi
 
 echo ">>> Debian-Pakete aktualisieren…"
 export DEBIAN_FRONTEND=noninteractive

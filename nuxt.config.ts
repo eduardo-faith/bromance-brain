@@ -22,6 +22,9 @@ export default defineNuxtConfig({
     n8nChatWebhookUrl:
       'https://n8n.mesch.tech/webhook/YOUR-WEBHOOK-ID/chat',
     dbPath: './data/chat.db',
+    // POST /api/system/update (Release-Argus o.ä.). Empty = route answers 503.
+    updateWebhookSecret: '',
+    updateLogFile: '/var/log/bromance-chat-update.log',
   },
 
   app: {
