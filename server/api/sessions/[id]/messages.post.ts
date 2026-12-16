@@ -77,6 +77,7 @@ export default defineEventHandler(async (event) => {
     role: 'user' as const,
     content: chatInput,
     sources: [] as ChatSource[],
+    relatedEpisodes: [] as RelatedEpisode[],
     createdAt: now,
   }
   db.prepare(
@@ -112,8 +113,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 502, statusMessage: 'Chat-Backend nicht erreichbar' })
   }
 
-  // 3. Parse answer + sources.
-  const { text, sources } = parseAnswer(output)
+  // 3. Parse answer + sources + related-episode recommendations.
+  const { text, sources, relatedEpisodes } = parseAnswer(output)
 
   // 4. Store assistant message.
   const answeredAt = new Date().toISOString()
@@ -122,12 +123,21 @@ export default defineEventHandler(async (event) => {
     role: 'assistant' as const,
     content: text,
     sources,
+    relatedEpisodes,
     createdAt: answeredAt,
   }
   db.prepare(
-    `INSERT INTO messages (id, session_id, role, content, sources, created_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(assistantMsg.id, sessionId, 'assistant', text, JSON.stringify(sources), answeredAt)
+    `INSERT INTO messages (id, session_id, role, content, sources, related_episodes, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    assistantMsg.id,
+    sessionId,
+    'assistant',
+    text,
+    JSON.stringify(sources),
+    JSON.stringify(relatedEpisodes),
+    answeredAt,
+  )
   db.prepare(`UPDATE sessions SET updated_at = ? WHERE id = ?`).run(answeredAt, sessionId)
 
   return { userMessage: userMsg, assistantMessage: assistantMsg, title }

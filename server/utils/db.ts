@@ -62,6 +62,13 @@ export function useDb(): DatabaseSync {
     );
   `)
 
+  // Migrate: add messages.related_episodes to older DBs that predate the
+  // "Diese Folgen könnten auch interessant sein" shownote recommendations.
+  const cols = db.prepare(`PRAGMA table_info(messages)`).all() as Array<{ name: string }>
+  if (!cols.some((c) => c.name === 'related_episodes')) {
+    db.exec(`ALTER TABLE messages ADD COLUMN related_episodes TEXT`)
+  }
+
   return db
 }
 

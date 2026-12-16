@@ -7,11 +7,17 @@ interface Source {
   startTime: string
   endTime: string
 }
+interface RelatedEpisode {
+  episodeNumber: number
+  episodeTitle: string
+  reason: string
+}
 interface Message {
   id: string
   role: 'user' | 'assistant'
   content: string
   sources: Source[]
+  relatedEpisodes: RelatedEpisode[]
   createdAt: string
 }
 interface Session {
@@ -23,6 +29,7 @@ interface Session {
 type ChatPart =
   | { type: 'text'; text: string }
   | { type: 'source-url'; sourceId: string; url: string; title: string }
+  | { type: 'related'; relatedId: string; episodeNumber: number; episodeTitle: string; reason: string }
 interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
@@ -54,12 +61,26 @@ const chatMessages = computed<ChatMessage[]>(() =>
           ? `Folge ${s.episodeNumber} – ${s.episodeTitle} (${s.startTime})`
           : `Folge ${s.episodeNumber} – ${s.episodeTitle}`,
       })),
+      ...(m.relatedEpisodes ?? []).map((r, i) => ({
+        type: 'related' as const,
+        relatedId: `${m.id}-rel-${i}`,
+        episodeNumber: r.episodeNumber,
+        episodeTitle: r.episodeTitle,
+        reason: r.reason,
+      })),
     ],
   })),
 )
 
 function isFirstSource(message: ChatMessage, part: ChatPart) {
   return message.parts.find((p) => p.type === 'source-url') === part
+}
+
+function isFirstRelated(message: ChatMessage, part: ChatPart) {
+  return message.parts.find((p) => p.type === 'related') === part
+}
+function relatedParts(message: ChatMessage) {
+  return message.parts.filter((p) => p.type === 'related') as Extract<ChatPart, { type: 'related' }>[]
 }
 
 async function loadSessions() {
@@ -99,6 +120,39 @@ async function confirmDelete() {
   sessionPendingDelete.value = null
 }
 
+// --- "Diese Folgen könnten auch interessant sein": Modal mit vollen Shownotes,
+// bei Klick aus der App-DB nachgeladen (nicht in jeder Nachricht mitgeschleppt).
+interface EpisodeDetail {
+  episodeNumber: number
+  title: string
+  shownotes: string
+  publishedAt: string | null
+  duration: string | null
+  audioUrl: string | null
+}
+const relatedModalOpen = ref(false)
+const relatedLoading = ref(false)
+const relatedDetail = ref<EpisodeDetail | null>(null)
+
+async function openRelated(episodeNumber: number) {
+  relatedModalOpen.value = true
+  relatedDetail.value = null
+  relatedLoading.value = true
+  try {
+    relatedDetail.value = await $fetch<EpisodeDetail>(`/api/episodes/${episodeNumber}`)
+  } catch {
+    toast.add({
+      title: 'Folge nicht gefunden',
+      description: 'Die Shownotes konnten nicht geladen werden.',
+      color: 'error',
+      icon: 'i-lucide-alert-triangle',
+    })
+    relatedModalOpen.value = false
+  } finally {
+    relatedLoading.value = false
+  }
+}
+
 async function onSubmit() {
   const text = input.value.trim()
   if (!text || sending.value) return
@@ -117,6 +171,7 @@ async function onSubmit() {
     role: 'user',
     content: text,
     sources: [],
+    relatedEpisodes: [],
     createdAt: new Date().toISOString(),
   })
 
@@ -286,6 +341,28 @@ onMounted(() => {
                   size="sm"
                 />
               </div>
+              <div
+                v-else-if="part.type === 'related' && isFirstRelated(message, part)"
+                class="mt-3 border-t border-default pt-2"
+              >
+                <p class="text-xs font-semibold text-muted mb-1.5">
+                  Diese Folgen könnten auch interessant sein
+                </p>
+                <div class="flex flex-col gap-1">
+                  <button
+                    v-for="rel in relatedParts(message)"
+                    :key="rel.relatedId"
+                    type="button"
+                    class="text-left rounded-md px-2 py-1.5 hover:bg-elevated transition-colors cursor-pointer"
+                    @click="openRelated(rel.episodeNumber)"
+                  >
+                    <span class="text-sm font-medium text-highlighted">
+                      Folge {{ rel.episodeNumber }} – {{ rel.episodeTitle }}
+                    </span>
+                    <span v-if="rel.reason" class="block text-xs text-muted mt-0.5">{{ rel.reason }}</span>
+                  </button>
+                </div>
+              </div>
             </template>
 
             <template #footer>
@@ -323,6 +400,21 @@ onMounted(() => {
         <template #footer="{ close }">
           <UButton label="Abbrechen" color="neutral" variant="outline" @click="close" />
           <UButton label="Löschen" color="error" @click="confirmDelete" />
+        </template>
+      </UModal>
+
+      <UModal
+        v-model:open="relatedModalOpen"
+        :title="relatedDetail ? `Folge ${relatedDetail.episodeNumber} – ${relatedDetail.title}` : 'Shownotes'"
+      >
+        <template #body>
+          <div v-if="relatedLoading" class="text-muted text-sm">Lade Shownotes…</div>
+          <div v-else-if="relatedDetail" class="space-y-3">
+            <p v-if="relatedDetail.duration" class="text-xs text-muted">
+              Dauer: {{ relatedDetail.duration }}
+            </p>
+            <p class="text-sm whitespace-pre-wrap leading-relaxed">{{ relatedDetail.shownotes }}</p>
+          </div>
         </template>
       </UModal>
     </UDashboardGroup>
