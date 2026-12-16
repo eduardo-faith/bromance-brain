@@ -4,8 +4,11 @@
  * Fast and rate-limit-free (just an HTTP GET + upsert). Two guardrails keep a
  * public, auth-less button from burning the shared, rate-limited embedding
  * quota behind the n8n reindex:
- *   - skip-if-unchanged: only trigger the reindex when the feed content hash
- *     actually differs from the last sync, and
+ *   - skip-if-already-indexed: only trigger the reindex when the current feed
+ *     content has not yet been reindexed (tracked by episodes_reindexed_hash,
+ *     set only after a successful ping — NOT by the per-sync feed hash, so a
+ *     sync that ran before the webhook URL was configured doesn't permanently
+ *     suppress the first real reindex), and
  *   - cooldown: never retrigger the reindex more than once per COOLDOWN_MS.
  *
  * The reindex is a best-effort fire-and-forget ping to the n8n shownotes-index
@@ -68,11 +71,15 @@ export default defineEventHandler(async (event) => {
   setMeta(db, 'episodes_feed_hash', hash)
   setMeta(db, 'episodes_synced_at', now)
 
-  // Trigger the n8n reindex only when content changed and the cooldown elapsed.
+  // Trigger the n8n reindex only when the current content hasn't been
+  // reindexed yet (not merely "unchanged since last sync") and the cooldown
+  // elapsed. Gating on the last successfully reindexed hash means a sync that
+  // ran before the webhook was configured still reindexes on the next sync.
+  const needsReindex = hash !== getMeta(db, 'episodes_reindexed_hash')
   const lastReindex = getMeta(db, 'episodes_reindexed_at')
   const cooledDown = !lastReindex || Date.now() - new Date(lastReindex).getTime() >= COOLDOWN_MS
   let reindexTriggered = false
-  if (shownotesIndexWebhookUrl && changed && cooledDown) {
+  if (shownotesIndexWebhookUrl && needsReindex && cooledDown) {
     try {
       await $fetch(shownotesIndexWebhookUrl, {
         method: 'POST',
@@ -81,6 +88,7 @@ export default defineEventHandler(async (event) => {
       })
       reindexTriggered = true
       setMeta(db, 'episodes_reindexed_at', now)
+      setMeta(db, 'episodes_reindexed_hash', hash)
     } catch {
       // Best-effort: a failed reindex ping must not fail the sync.
     }
