@@ -273,7 +273,7 @@ onMounted(() => {
               :color="s.id === activeId ? 'primary' : 'neutral'"
               :variant="s.id === activeId ? 'soft' : 'ghost'"
               block
-              class="flex-1 justify-start"
+              class="flex-1 min-w-0 justify-start"
               @click="openSession(s.id)"
             >
               <template #trailing>
@@ -353,7 +353,7 @@ onMounted(() => {
                     v-for="rel in relatedParts(message)"
                     :key="rel.relatedId"
                     type="button"
-                    class="text-left rounded-md px-2 py-1.5 hover:bg-elevated transition-colors cursor-pointer"
+                    class="block w-full text-left rounded-md px-2 py-1.5 hover:bg-elevated transition-colors cursor-pointer"
                     @click="openRelated(rel.episodeNumber)"
                   >
                     <span class="text-sm font-medium text-highlighted">
@@ -382,6 +382,7 @@ onMounted(() => {
             :avatar="{ src: logoUrl, alt: '', size: '2xl' }"
             title="Frag mich etwas zu den Folgen"
             description="z. B. „Welche Tipps geben sie zum Thema Spielplatz?“"
+            :ui="{ footer: 'max-w-full w-full' }"
           >
             <template #footer>
               <UChatPrompt v-model="input" :status="status" class="w-full" @submit="onSubmit">
